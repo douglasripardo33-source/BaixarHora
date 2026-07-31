@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Baixar Horas</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #121214; color: #e1e1e6;
+            margin: 0; padding: 15px; display: flex; justify-content: center;
+        }
+        .app-container { width: 100%; max-width: 1000px; display: flex; flex-direction: column; gap: 15px; }
+        .card { background-color: #202024; border-radius: 10px; padding: 15px; border: 1px solid #29292e; }
+        h2 { margin-top: 0; color: #04d361; font-size: 16px; border-bottom: 1px solid #29292e; padding-bottom: 6px; margin-bottom: 12px; }
+        
+        /* Subtrator 24h */
+        .tempo-row { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+        .input-group { display: flex; flex-direction: column; gap: 4px; }
+        label { color: #a8a8b3; font-size: 13px; }
+        input, select {
+            font-size: 14px; padding: 8px; background-color: #121214; 
+            border: 2px solid #29292e; border-radius: 6px; color: #fff; box-sizing: border-box;
+        }
+        input:focus, select:focus { border-color: #04d361; outline: none; }
+        .resultado-tempo { font-size: 20px; font-weight: bold; color: #04d361; background: #121214; padding: 5px 15px; border-radius: 6px; border: 1px solid #29292e; }
+
+        /* Tabela Dinâmica */
+        .tabela-responsiva { overflow-x: auto; }
+        .grid-tabela { min-width: 850px; display: flex; flex-direction: column; gap: 8px; }
+        .grid-header, .grid-linha { 
+            display: grid; 
+            grid-template-columns: 0.8fr 1fr 1fr 1fr 1.1fr 1fr 1fr; 
+            gap: 8px; align-items: center; 
+        }
+        .grid-header { font-size: 11px; color: #a8a8b3; font-weight: bold; text-align: center; border-bottom: 1px solid #29292e; padding-bottom: 4px; }
+        .grid-linha input, .grid-linha select { width: 100%; text-align: center; font-size: 13px; padding: 6px; }
+        
+        .btn {
+            background-color: #04d361; color: #121214; border: none; padding: 12px;
+            font-size: 15px; font-weight: bold; border-radius: 6px; cursor: pointer; width: 100%; margin-top: 10px;
+        }
+        .btn:hover { background-color: #029443; }
+
+        /* Resultados */
+        .resultados-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 5px; }
+        .resultado-card { background-color: #121214; padding: 12px; border-radius: 6px; border: 1px solid #29292e; font-size: 13px; }
+        .resultado-titulo { color: #04d361; font-weight: bold; border-bottom: 1px solid #29292e; padding-bottom: 4px; margin-bottom: 8px; }
+        .resultado-item { display: flex; justify-content: space-between; margin-bottom: 5px; color: #a8a8b3; }
+        .resultado-item strong { color: #fff; }
+        .destaque { color: #04d361 !important; }
+    </style>
+</head>
+<body>
+
+        <div class="app-container">
+        
+        <!-- Bloco 1: Subtrator de 24h Geral -->
+        <div class="card">
+            <h2>1. Saldo de Horas</h2>
+            <div class="tempo-row">
+                <div class="input-group">
+                    <label>Horas Boa</label>
+                    <input type="time" id="horarioInput" value="00:00" onchange="calcularTudo()">
+                </div>
+                <div class="input-group">
+                    <label>Horas de Saldo</label>
+                    <input type="time" id="horasProgramaInput" value="00:00" onchange="calcularTudo()">
+                </div>
+                <div class="input-group">
+                    <label>Tempo Restante para 24h</label>
+                    <div id="horaResultado" class="resultado-tempo">00:00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bloco 2: Entrada de Dados das Numerações -->
+        <div class="card">
+            <h2>2. Produção por Numeração</h2>
+            <div class="tabela-responsiva">
+                <div class="grid-tabela" id="lista-numeracoes">
+                    
+                    <div class="grid-header">
+                        <div>Numeração</div>
+                        <div>Padrão</div>
+                        <div>N° de Estagios</div>
+                        <div>Matrizes</div>
+                        <div>Pares por Caixa</div>
+                        <div>N° de Caixas Lote</div>
+                    </div>
+
+                    <!-- Linha 1 -->
+                    <div class="grid-linha">
+                        <input type="text" class="num-id" placeholder="Ex: 31">
+                        <input type="number" class="num-padrao" placeholder="Padrão">
+                        <select class="num-divisor"><option value="12">12</option><option value="18">18</option></select>
+                        <input type="number" class="num-matrizes" placeholder="Matrizes">
+                        <input type="number" class="num-paresCx" placeholder="Pares/Cx">
+                        <input type="number" class="num-totCx" placeholder="N° Caixas">
+                    </div>
+                    <!-- Linha 2 -->
+                    <div class="grid-linha">
+                        <input type="text" class="num-id" placeholder="Ex: 32">
+                        <input type="number" class="num-padrao" placeholder="Padrão">
+                        <select class="num-divisor"><option value="12">12</option><option value="18">18</option></select>
+                        <input type="number" class="num-matrizes" placeholder="Matrizes">
+                        <input type="number" class="num-paresCx" placeholder="Pares/Cx">
+                        <input type="number" class="num-totCx" placeholder="N° Caixas">
+                    </div>
+                    <!-- Linha 3 -->
+                    <div class="grid-linha">
+                        <input type="text" class="num-id" placeholder="Ex:33/34">
+                        <input type="number" class="num-padrao" placeholder="Padrão">
+                        <select class="num-divisor"><option value="12">12</option><option value="18">18</option></select>
+                        <input type="number" class="num-matrizes" placeholder="Matrizes">
+                        <input type="number" class="num-paresCx" placeholder="Pares/Cx">
+                        <input type="number" class="num-totCx" placeholder="N° Caixas">
+                    </div>
+                    <!-- Linha 4 -->
+                    <div class="grid-linha">
+                        <input type="text" class="num-id" placeholder="Ex:35">
+                        <input type="number" class="num-padrao" placeholder="Padrão">
+                        <select class="num-divisor"><option value="12">12</option><option value="18">18</option></select>
+                        <input type="number" class="num-matrizes" placeholder="Matrizes">
+                        <input type="number" class="num-paresCx" placeholder="Pares/Cx">
+                        <input type="number" class="num-totCx" placeholder="N° Caixas">
+                    </div>
+                    <!-- Linha 5 -->
+                    <div class="grid-linha">
+                        <input type="text" class="num-id" placeholder="Ex:36">
+                        <input type="number" class="num-padrao" placeholder="Padrão">
+                        <select class="num-divisor"><option value="12">12</option><option value="18">18</option></select>
+                        <input type="number" class="num-matrizes" placeholder="Matrizes">
+                        <input type="number" class="num-paresCx" placeholder="Pares/Cx">
+                        <input type="number" class="num-totCx" placeholder="N° Caixas">
+                    </div>
+                    <!-- Linha 6 -->
+                    <div class="grid-linha">
+                        <input type="text" class="num-id" placeholder="Ex:37 ">
+                        <input type="number" class="num-padrao" placeholder="Padrão">
+                        <select class="num-divisor"><option value="12">12</option><option value="18">18</option></select>
+                        <input type="number" class="num-matrizes" placeholder="Matrizes">
+                        <input type="number" class="num-paresCx" placeholder="Pares/Cx">
+                        <input type="number" class="num-totCx" placeholder="N° Caixas">
+                    </div>
+                </div>
+            </div>
+            <button class="btn" onclick="calcularTudo()">Calcular Fechamentos Simultâneos</button>
+        </div>
+
+        <!-- Bloco 3: Fechamento de Metas Separadamente -->
+        <div class="card">
+            <h2>3. Fechamento de Metas (24h)</h2>
+            <div id="resultados-finais" class="resultados-container">
+                <!-- Cards de resultado injetados pelo JS -->
+            </div>
+        </div>
+
+    </div>
+
+            <script>
+        let minutosRestantes24hGlobal = 344; // Valor inicial padrão
+
+        function calcularSubtracao24h() {
+            const horasBoa = document.getElementById("horarioInput").value;
+            const horasPrograma = document.getElementById("horasProgramaInput").value;
+
+            if (!horasBoa || !horasPrograma) return;
+
+            const partesBoa = horasBoa.split(":").map(Number);
+            const minutosBoa = (partesBoa[0] * 60) + partesBoa[1];
+
+            const partesPrograma = horasPrograma.split(":").map(Number);
+            const minutosPrograma = (partesPrograma[0] * 60) + partesPrograma[1];
+
+            let minutosTotais = (minutosBoa + minutosPrograma) % 1440;
+            minutosRestantes24hGlobal = 1440 - minutosTotais;
+
+            if (minutosRestantes24hGlobal === 1440) {
+                minutosRestantes24hGlobal = 0;
+            }
+
+            const horas = Math.floor(minutosRestantes24hGlobal / 60);
+            const minutos = minutosRestantes24hGlobal % 60;
+
+            document.getElementById("horaResultado").innerText =
+                `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}`;
+        }
+
+        function calcularTudo() {
+            calcularSubtracao24h();
+
+            const linhas = document.querySelectorAll("#lista-numeracoes .grid-linha");
+            const containerResultados = document.getElementById("resultados-finais");
+            
+            containerResultados.innerHTML = ""; 
+            let dadosCalculados = [];
+            let maxMinutosLote = -1;
+
+            // 1. Primeiro passo: Processa e calcula os dados de todas as linhas
+            linhas.forEach((linha) => {
+                const id = linha.querySelector(".num-id").value.trim();
+                const padrao = parseFloat(linha.querySelector(".num-padrao").value) || 0;
+                const divisor = parseFloat(linha.querySelector(".num-divisor").value) || 12;
+                const matrizes = parseFloat(linha.querySelector(".num-matrizes").value) || 0;
+                const numeroPares = parseFloat(linha.querySelector(".num-paresCx").value) || 0;
+                const numeroCaixas = parseFloat(linha.querySelector(".num-totCx").value) || 0;
+
+                if (id && padrao > 0 && matrizes > 0) {
+                    const paresPorHoraLinha = (padrao / divisor) * matrizes;
+
+                    let minutosPorCaixaLinha = 0;
+                    let stringHorasCaixa = "00:00";
+                    
+                    if (paresPorHoraLinha > 0 && numeroPares > 0) {
+                        const horasDecimaisCaixa = numeroPares / paresPorHoraLinha;
+                        minutosPorCaixaLinha = Math.round(horasDecimaisCaixa * 60);
+                        
+                        const hCaixa = Math.floor(minutosPorCaixaLinha / 60);
+                        const mCaixa = minutosPorCaixaLinha % 60;
+                        stringHorasCaixa = `${String(hCaixa).padStart(2, '0')}:${String(mCaixa).padStart(2, '0')}`;
+                    }
+
+                    let caixasFecharHoras = "0.0";
+                    if (minutosPorCaixaLinha > 0) {
+                        caixasFecharHoras = (minutosRestantes24hGlobal / minutosPorCaixaLinha).toFixed(1);
+                    }
+
+                    const minutosTotaisLote = minutosPorCaixaLinha * numeroCaixas;
+                    const hTotal = Math.floor(minutosTotaisLote / 60);
+                    const mTotal = minutosTotaisLote % 60;
+                    const stringHorasTotalLote = `${String(hTotal).padStart(2, '0')}:${String(mTotal).padStart(2, '0')}`;
+
+                    // Rastreia qual linha tem o maior acúmulo de minutos totais
+                    if (minutosTotaisLote > maxMinutosLote) {
+                        maxMinutosLote = minutosTotaisLote;
+                    }
+
+                    dadosCalculados.push({
+                        id,
+                        paresPorHoraLinha,
+                        stringHorasCaixa,
+                        stringHorasTotalLote,
+                        caixasFecharHoras,
+                        numeroPares,
+                        numeroCaixas,
+                        minutosTotaisLote
+                    });
+                }
+            });
+
+            // 2. Segundo passo: Renderiza os cards aplicando o destaque de maior carga de horas
+            if (dadosCalculados.length > 0) {
+                dadosCalculados.forEach((item) => {
+                    // Se esta linha tiver o maior tempo e ele for maior que zero, destaca o card
+                    const ehMaiorCarga = item.minutosTotaisLote === maxMinutosLote && maxMinutosLote > 0;
+                    const bordaDestaque = ehMaiorCarga ? "border: 2px solid #e1b12c;" : "";
+                    const textoAlerta = ehMaiorCarga ? "<span style='color: #e1b12c; font-size: 11px; font-weight: bold;'>⚠️ (N° que Baixa Horas)</span>" : "";
+
+                    const card = document.createElement("div");
+                    card.className = "resultado-card";
+                    card.style = bordaDestaque;
+                    card.innerHTML = `
+                        <div class="resultado-titulo" style="display: flex; justify-content: space-between; align-items: center;">
+                            <span>Numeração: ${item.id}</span>
+                            ${textoAlerta}
+                        </div>
+                        <div class="resultado-item">
+                            <span>Pares por Hora:</span>
+                            <span><strong>${item.paresPorHoraLinha.toFixed(2)}</strong></span>
+                        </div>
+                        <div class="resultado-item">
+                            <span>Tempo de 1 Caixa (${item.numeroPares} prs):</span>
+                            <span><strong>${item.stringHorasCaixa}</strong></span>
+                        </div>
+                        <div class="resultado-item">
+                            <span>Horas Total do Lote (${item.numeroCaixas} cx):</span>
+                            <span style="${ehMaiorCarga ? 'color: #e1b12c;' : ''}"><strong>${item.stringHorasTotalLote}</strong></span>
+                        </div>
+                        <div class="resultado-item">
+                            <span>Caixas p/ Fechar as 24h:</span>
+                            <span class="destaque"><strong>${item.caixasFecharHoras} cx</strong></span>
+                        </div>
+                    `;
+                    containerResultados.appendChild(card);
+                });
+            } else {
+                containerResultados.innerHTML = `
+                    <div style="color: #f75a68; text-align: center; font-size: 13px; width: 100%; padding: 15px;">
+                        Preencha a identificação, padrão e matrizes de ao menos uma numeração para exibir o fechamento.
+                    </div>`;
+            }
+        }
+
+        // Execução primária ao carregar a página
+        calcularTudo();
+    </script>
+</body>
+</html>
